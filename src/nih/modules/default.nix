@@ -1,23 +1,23 @@
 { lib, ... }:
 {
   imports = [
-    ./dev
-    ./xdg
-    ./graphical-session
-    ./programs
-    ./sources
-    ./audio.nix
+    ./audio
     ./bluetooth.nix
     ./console.nix
+    ./dev
+    ./graphical-session
     ./locale.nix
     ./login.nix
     ./net.nix
     ./nixos.nix
     ./power.nix
+    ./programs
     ./services.nix
+    ./sources
     ./style.nix
     ./sync.nix
     ./user.nix
+    ./xdg
   ];
   options.nih = {
     enable = lib.mkEnableOption "NIH";

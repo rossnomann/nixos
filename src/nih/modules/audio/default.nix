@@ -62,16 +62,115 @@ in
       };
       audio.enable = true;
       enable = true;
-      extraConfig.pipewire."10-clock-rate" = {
-        "context.properties" = {
-          "default.clock.allowed-rates" = [
-            44100
-            48000
+      extraConfig.pipewire = {
+        "10-clock-rate" = {
+          "context.properties" = {
+            "default.clock.allowed-rates" = [
+              44100
+              48000
+            ];
+          };
+        };
+        "20-combine-stream" = {
+          "context.modules" = [
+            {
+              "name" = "libpipewire-module-combine-stream";
+              "args" = {
+                "combine.mode" = "sink";
+                "node.name" = "distributed_stereo";
+                "node.description" = "Distributed Stereo";
+                "combine.latency-compensate" = true;
+                "combine.props" = {
+                  "audio.position" = [
+                    "FL"
+                    "FR"
+                  ];
+                  "priority.session" = 1;
+                };
+                "stream.props" = {
+                  "stream.dont-remix" = true;
+                };
+                "stream.rules" = [
+                  {
+                    "matches" = [
+                      {
+                        "media.class" = "Audio/Sink";
+                        "node.name" = "~alsa_output[.]pci*";
+                      }
+                    ];
+                    "actions" = {
+                      "create-stream" = {
+                        "combine.audio.position" = [ "FL" ];
+                        "audio.position" = [
+                          "FL"
+                          "FR"
+                        ];
+                      };
+                    };
+                  }
+                  {
+                    "matches" = [
+                      {
+                        "media.class" = "Audio/Sink";
+                        "node.name" = "~bluez_output.*";
+                      }
+                    ];
+                    "actions" = {
+                      "create-stream" = {
+                        "combine.audio.position" = [ "FR" ];
+                        "audio.position" = [ "MONO" ];
+                      };
+                    };
+                  }
+                ];
+              };
+            }
           ];
         };
       };
       pulse.enable = true;
-      wireplumber.enable = true;
+      wireplumber = {
+        enable = true;
+        extraConfig."90-custom-settings" = {
+          "monitor.alsa.rules" = [
+            {
+              "matches" = [ { "node.name" = "~alsa_output[.]usb.*"; } ];
+              "actions"."update-props" = {
+                "priority.session" = 1400;
+              };
+            }
+            {
+              "matches" = [ { "node.name" = "~alsa_output[.]pci.*"; } ];
+              "actions"."update-props" = {
+                "priority.session" = 1000;
+              };
+            }
+          ];
+          "monitor.bluez.rules" = [
+            {
+              "matches" = [ { "device.name" = "~bluez_card.*"; } ];
+              "actions"."update-props" = {
+                "device.routes.default-sink-volume" = 0.000001;
+              };
+            }
+          ];
+          "wireplumber.settings" = {
+            "linking.allow-moving-streams" = true;
+            "linking.follow-default-target" = true;
+          };
+          "wireplumber.components" = [
+            {
+              "name" = "selector.lua";
+              "type" = "script/lua";
+              "provides" = "hooks.custom.selector";
+            }
+          ];
+          "wireplumber.profiles".main = {
+            "hooks.custom.selector" = "required";
+          };
+        };
+        extraScripts."selector.lua" = builtins.readFile ./wireplumber-selector.lua;
+      };
     };
     users.users.${cfgUser.name}.extraGroups = [ "audio" ];
   };

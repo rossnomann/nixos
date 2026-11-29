@@ -23,6 +23,7 @@ let
       gnupg
       helix
       jq
+      lua-language-server
       marksman
       mergiraf
       nixd
