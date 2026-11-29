@@ -1,18 +1,23 @@
 local common = require("common-utils")
 local device_utils = require("device-info-cache")
 
-ALSA_USB_DEVICE_PREFIX = "alsa_card.usb"
-ALSA_USB_SINK_PREFIX = "alsa_output.usb"
-ALSA_PCI_DEVICE = "alsa_card.pci-0000_00_1f.3"
-ALSA_PCI_SINK = "alsa_output.pci-0000_00_1f.3.analog-stereo"
-BLUEZ_DEVICE_PREFIX = "bluez_card"
-BLUEZ_SINK_PREFIX = "bluez_output"
-DISTRIBUTED_STEREO_SINK = "distributed_stereo"
+local ALSA_PCI_DEVICE = "alsa_card.pci-0000_00_1f.3"
+local BLUEZ_SINK_PATTERN = "bluez_output*"
 
 local log = Log.open_topic("custom-selector")
+local combine_module_args = assert(Conf.get_section_as_json("custom.combine-stream")):to_string()
 
-local function has_prefix(source, target)
-  return source ~= nil and source:sub(1, #target) == target
+local combine_module = nil
+
+local function update_distributed_sink(has_bluez)
+  if has_bluez and not combine_module then
+    log.info("Loading distributed stereo")
+    combine_module = LocalModule("libpipewire-module-combine-stream", combine_module_args, {})
+  elseif not has_bluez and combine_module then
+    log.info("Unloading distributed stereo")
+    combine_module:unload()
+    combine_module = nil
+  end
 end
 
 local function get_node_om(event)
@@ -24,61 +29,10 @@ local function has_bluez_sink(om)
   local obj = om:lookup {
     type = "Node",
     Constraint { "media.class", "=", "Audio/Sink" },
-    Constraint { "node.name", "matches", BLUEZ_SINK_PREFIX .. "*" }
+    Constraint { "node.name", "matches", BLUEZ_SINK_PATTERN }
   }
   return obj ~= nil
 end
-
-SimpleEventHook {
-  name = "custom-selector/select-default-node",
-  after = {
-    "default-nodes/find-configured-default-node",
-    "default-nodes/find-stored-default-node",
-    "default-nodes/find-best-default-node",
-  },
-  before = {
-    "default-nodes/apply-default-node",
-  },
-  interests = {
-    EventInterest {
-      Constraint { "event.type", "=", "select-default-node" },
-      Constraint { "default-node.type", "=", "audio.sink" },
-    },
-  },
-  execute = function(event)
-    log.info("custom-selector/select-default-node")
-    local available = event:get_data("available-nodes")
-    local ids = available and available:parse()
-    if not ids then
-      return
-    end
-
-    local alsa_pci_sink = nil
-    local alsa_usb_sink = nil
-    local distributed_sink = nil
-    local has_bluez = false
-
-    for _, props in ipairs(ids) do
-      local name = props["node.name"]
-      if has_prefix(name, ALSA_USB_SINK_PREFIX) then
-        alsa_usb_sink = name
-      elseif name == ALSA_PCI_SINK then
-        alsa_pci_sink = name
-      elseif has_prefix(name, BLUEZ_SINK_PREFIX) then
-        has_bluez = true
-      elseif name == DISTRIBUTED_STEREO_SINK then
-        distributed_sink = name
-      end
-    end
-
-    local selected = alsa_usb_sink or (has_bluez and distributed_sink) or alsa_pci_sink
-    if selected ~= nil then
-      log.info("selected: " .. selected)
-      event:set_data("selected-node", selected)
-      event:set_data("selected-node-priority", 1000000)
-    end
-  end,
-}:register()
 
 SimpleEventHook {
   name = "custom-selector/select-alsa-pci-route",
@@ -180,10 +134,14 @@ SimpleEventHook {
     EventInterest {
       Constraint { "event.type", "c", "node-added", "node-removed" },
       Constraint { "media.class", "=", "Audio/Sink" },
+      Constraint { "node.name", "matches", BLUEZ_SINK_PATTERN },
     },
   },
   execute = function(event)
     local source = event:get_source()
+    local node_om = get_node_om(event)
+    update_distributed_sink(has_bluez_sink(node_om))
+
     local device_om = source:call("get-object-manager", "device")
     local device = device_om:lookup {
       type = "Device",
@@ -203,8 +161,7 @@ SimpleEventHook {
     source:call("push-event", "select-routes", device, Properties {
       ["profile.changed"] = false,
       ["profile.name"] = profile.name,
-      ["profile.active-device-ids"] =
-          Json.Array(active_ids):to_string(),
+      ["profile.active-device-ids"] = Json.Array(active_ids):to_string(),
     })
   end,
 }:register()
