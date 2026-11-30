@@ -2,6 +2,7 @@ local common = require("common-utils")
 local device_utils = require("device-info-cache")
 
 local ALSA_PCI_DEVICE = "alsa_card.pci-0000_00_1f.3"
+local ALSA_PCI_SINK = "alsa_output.pci-0000_00_1f.3.analog-stereo"
 local BLUEZ_SINK_PATTERN = "bluez_output*"
 
 local log = Log.open_topic("custom-selector")
@@ -163,5 +164,40 @@ SimpleEventHook {
       ["profile.name"] = profile.name,
       ["profile.active-device-ids"] = Json.Array(active_ids):to_string(),
     })
+  end,
+}:register()
+
+SimpleEventHook {
+  name = "custom-selector/set-alsa-pci-volume",
+  after = {
+    "device/apply-routes",
+  },
+  interests = {
+    EventInterest {
+      Constraint { "event.type", "=", "select-routes" },
+      Constraint { "device.name", "=", ALSA_PCI_DEVICE },
+    },
+  },
+  execute = function(event)
+    local node_om = get_node_om(event)
+    local node = node_om:lookup {
+      type = "Node",
+      Constraint { "node.name", "=", ALSA_PCI_SINK },
+    }
+    if not node then
+      return false
+    end
+
+    local mixer = Plugin.find("mixer-api")
+    if not mixer then
+      log.warning("Mixer API not found")
+      return false
+    end
+    local volume = has_bluez_sink(node_om) and 3.375 or 1.0
+    mixer:call(
+      "set-volume",
+      node["bound-id"],
+      { volume = volume }
+    )
   end,
 }:register()

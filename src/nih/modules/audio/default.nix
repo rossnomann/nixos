@@ -101,7 +101,10 @@ in
                 ];
                 "actions" = {
                   "create-stream" = {
-                    "combine.audio.position" = [ "FL" ];
+                    "combine.audio.position" = [
+                      "FL"
+                      "FR"
+                    ];
                     "audio.position" = [
                       "FL"
                       "FR"
@@ -118,8 +121,14 @@ in
                 ];
                 "actions" = {
                   "create-stream" = {
-                    "combine.audio.position" = [ "FR" ];
-                    "audio.position" = [ "MONO" ];
+                    "combine.audio.position" = [
+                      "FL"
+                      "FR"
+                    ];
+                    "audio.position" = [
+                      "FL"
+                      "FR"
+                    ];
                   };
                 };
               }
@@ -129,6 +138,7 @@ in
             {
               "matches" = [ { "node.name" = "~alsa_output[.]usb.*"; } ];
               "actions"."update-props" = {
+                "api.alsa.soft-mixer" = true;
                 "priority.session" = 1400;
               };
             }
@@ -143,7 +153,6 @@ in
             {
               "matches" = [ { "device.name" = "~bluez_card.*"; } ];
               "actions"."update-props" = {
-                "device.routes.default-sink-volume" = 0.000001;
                 "priority.session" = 1010;
               };
             }
@@ -156,6 +165,7 @@ in
               "name" = "selector.lua";
               "type" = "script/lua";
               "provides" = "hooks.custom.selector";
+              "requires" = "api.mixer";
             }
           ];
           "wireplumber.profiles".main = {
