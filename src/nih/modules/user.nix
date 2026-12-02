@@ -61,7 +61,7 @@ in
                 # Enable to share history between multiple sessions, else you have to close the session to write history to file
                 sync_on_enter: true
                 # "sqlite" or "plaintext"
-                file_format: "plaintext"
+                file_format: "sqlite"
                 # only available with sqlite file_format.
                 # true enables history isolation, false disables it.
                 # true will allow the history to be isolated to the current session using up/down arrows.
