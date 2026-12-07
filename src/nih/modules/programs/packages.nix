@@ -22,6 +22,7 @@
     lshw
     macchina
     mpv
+    nvtop
     overskride
     pciutils
     restic

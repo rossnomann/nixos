@@ -53,7 +53,6 @@
       fsType = "ext4";
     };
   };
-  environment.systemPackages = [ pkgs.nvtopPackages.nvidia ];
   environment.variables = {
     __GL_SHADER_DISK_CACHE_PATH = "$XDG_CACHE_HOME/nv";
     CUDA_CACHE_PATH = "$XDG_CACHE_HOME/nv";
