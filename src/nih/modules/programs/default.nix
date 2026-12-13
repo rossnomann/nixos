@@ -143,6 +143,7 @@ in
           };
           ".config/ardour9/my-xcolors-ardour-9.10.colors".source = ./resources/ardour.colors;
           ".config/fretboard/config.kdl".text = import ./resources/fretboard.nix palette;
+          ".config/luciole/colors.toml".source = ./resources/luciole-colors.toml;
           ".config/macchina/macchina.toml".source = ./resources/macchina-config.toml;
           ".config/macchina/themes/default.toml".source = ./resources/macchina-theme.toml;
           ".config/mpv/mpv.conf".text =

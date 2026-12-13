@@ -22,7 +22,7 @@ in
     ];
     niri-ws.enable = true;
     services = {
-      dbus.packages = [ pkgs.nautilus ];
+      # dbus.packages = [ pkgs.luciole ];
       displayManager.sessionPackages = [ package ];
       graphical-desktop.enable = true;
     };
@@ -49,9 +49,11 @@ in
           "gtk"
         ];
         "org.freedesktop.impl.portal.Access" = "gtk";
+        "org.freedesktop.impl.portal.FileChooser" = ["luciole" "gtk"];
         "org.freedesktop.impl.portal.Notification" = "gtk";
       };
       extraPortals = [
+        pkgs.luciole
         pkgs.xdg-desktop-portal-gnome
         pkgs.xdg-desktop-portal-gtk
       ];

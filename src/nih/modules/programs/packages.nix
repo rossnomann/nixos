@@ -20,6 +20,7 @@
     libreoffice
     loupe
     lshw
+    luciole
     macchina
     mpv
     nvtop
